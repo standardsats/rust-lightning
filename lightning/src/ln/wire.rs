@@ -111,6 +111,20 @@ pub(crate) enum Message<T: core::fmt::Debug + Type + TestEq> {
 	QueryChannelRange(msgs::QueryChannelRange),
 	ReplyChannelRange(msgs::ReplyChannelRange),
 	GossipTimestampFilter(msgs::GossipTimestampFilter),
+	InvokeHostedChannel(msgs::InvokeHostedChannel),
+	InitHostedChannel(msgs::InitHostedChannel),
+	HostedChannelBranding(msgs::HostedChannelBranding),
+	LastCrossSignedState(msgs::LastCrossSignedState),
+	StateUpdate(msgs::StateUpdate),
+	StateOverride(msgs::StateOverride),
+	AnnouncementSignature(msgs::AnnouncementSignature),
+	ResizeChannel(msgs::ResizeChannel),
+	AskBrandingInfo(msgs::AskBrandingInfo),
+	QueryPublicHostedChannels(msgs::QueryPublicHostedChannels),
+	ReplyPublicHostedChannelsEnd(msgs::ReplyPublicHostedChannelsEnd),
+	QueryPreimages(msgs::QueryPreimages),
+	ReplyPreimages(msgs::ReplyPreimages),
+	HostedState(msgs::HostedState),
 	/// A message that could not be decoded because its type is unknown.
 	Unknown(u16),
 	/// A message that was produced by a [`CustomMessageReader`] and is to be handled by a
@@ -173,6 +187,20 @@ impl<T: core::fmt::Debug + Type + TestEq> Writeable for Message<T> {
 			&Message::QueryChannelRange(ref msg) => msg.write(writer),
 			&Message::ReplyChannelRange(ref msg) => msg.write(writer),
 			&Message::GossipTimestampFilter(ref msg) => msg.write(writer),
+			&Message::InvokeHostedChannel(ref msg) => msg.write(writer),
+			&Message::InitHostedChannel(ref msg) => msg.write(writer),
+			&Message::HostedChannelBranding(ref msg) => msg.write(writer),
+			&Message::LastCrossSignedState(ref msg) => msg.write(writer),
+			&Message::StateUpdate(ref msg) => msg.write(writer),
+			&Message::StateOverride(ref msg) => msg.write(writer),
+			&Message::AnnouncementSignature(ref msg) => msg.write(writer),
+			&Message::ResizeChannel(ref msg) => msg.write(writer),
+			&Message::AskBrandingInfo(ref msg) => msg.write(writer),
+			&Message::QueryPublicHostedChannels(ref msg) => msg.write(writer),
+			&Message::ReplyPublicHostedChannelsEnd(ref msg) => msg.write(writer),
+			&Message::QueryPreimages(ref msg) => msg.write(writer),
+			&Message::ReplyPreimages(ref msg) => msg.write(writer),
+			&Message::HostedState(ref msg) => msg.write(writer),
 			&Message::Unknown(_) => Ok(()),
 			&Message::Custom(ref msg) => msg.write(writer),
 		}
@@ -235,6 +263,20 @@ impl<T: core::fmt::Debug + Type + TestEq> Type for Message<T> {
 			&Message::QueryChannelRange(ref msg) => msg.type_id(),
 			&Message::ReplyChannelRange(ref msg) => msg.type_id(),
 			&Message::GossipTimestampFilter(ref msg) => msg.type_id(),
+			&Message::InvokeHostedChannel(ref msg) => msg.type_id(),
+			&Message::InitHostedChannel(ref msg) => msg.type_id(),
+			&Message::HostedChannelBranding(ref msg) => msg.type_id(),
+			&Message::LastCrossSignedState(ref msg) => msg.type_id(),
+			&Message::StateUpdate(ref msg) => msg.type_id(),
+			&Message::StateOverride(ref msg) => msg.type_id(),
+			&Message::AnnouncementSignature(ref msg) => msg.type_id(),
+			&Message::ResizeChannel(ref msg) => msg.type_id(),
+			&Message::AskBrandingInfo(ref msg) => msg.type_id(),
+			&Message::QueryPublicHostedChannels(ref msg) => msg.type_id(),
+			&Message::ReplyPublicHostedChannelsEnd(ref msg) => msg.type_id(),
+			&Message::QueryPreimages(ref msg) => msg.type_id(),
+			&Message::ReplyPreimages(ref msg) => msg.type_id(),
+			&Message::HostedState(ref msg) => msg.type_id(),
 			&Message::Unknown(type_id) => type_id,
 			&Message::Custom(ref msg) => msg.type_id(),
 		}
@@ -423,6 +465,48 @@ where
 		msgs::GossipTimestampFilter::TYPE => Ok(Message::GossipTimestampFilter(
 			LengthReadable::read_from_fixed_length_buffer(buffer)?,
 		)),
+		msgs::InvokeHostedChannel::TYPE => {
+			Ok(Message::InvokeHostedChannel(LengthReadable::read_from_fixed_length_buffer(buffer)?))
+		},
+		msgs::InitHostedChannel::TYPE => {
+			Ok(Message::InitHostedChannel(LengthReadable::read_from_fixed_length_buffer(buffer)?))
+		},
+		msgs::HostedChannelBranding::TYPE => Ok(Message::HostedChannelBranding(
+			LengthReadable::read_from_fixed_length_buffer(buffer)?,
+		)),
+		msgs::LastCrossSignedState::TYPE => Ok(Message::LastCrossSignedState(
+			LengthReadable::read_from_fixed_length_buffer(buffer)?,
+		)),
+		msgs::StateUpdate::TYPE => {
+			Ok(Message::StateUpdate(LengthReadable::read_from_fixed_length_buffer(buffer)?))
+		},
+		msgs::StateOverride::TYPE => {
+			Ok(Message::StateOverride(LengthReadable::read_from_fixed_length_buffer(buffer)?))
+		},
+		msgs::AnnouncementSignature::TYPE => Ok(Message::AnnouncementSignature(
+			LengthReadable::read_from_fixed_length_buffer(buffer)?,
+		)),
+		msgs::ResizeChannel::TYPE => {
+			Ok(Message::ResizeChannel(LengthReadable::read_from_fixed_length_buffer(buffer)?))
+		},
+		msgs::AskBrandingInfo::TYPE => {
+			Ok(Message::AskBrandingInfo(LengthReadable::read_from_fixed_length_buffer(buffer)?))
+		},
+		msgs::QueryPublicHostedChannels::TYPE => Ok(Message::QueryPublicHostedChannels(
+			LengthReadable::read_from_fixed_length_buffer(buffer)?,
+		)),
+		msgs::ReplyPublicHostedChannelsEnd::TYPE => Ok(Message::ReplyPublicHostedChannelsEnd(
+			LengthReadable::read_from_fixed_length_buffer(buffer)?,
+		)),
+		msgs::QueryPreimages::TYPE => {
+			Ok(Message::QueryPreimages(LengthReadable::read_from_fixed_length_buffer(buffer)?))
+		},
+		msgs::ReplyPreimages::TYPE => {
+			Ok(Message::ReplyPreimages(LengthReadable::read_from_fixed_length_buffer(buffer)?))
+		},
+		msgs::HostedState::TYPE => {
+			Ok(Message::HostedState(LengthReadable::read_from_fixed_length_buffer(buffer)?))
+		},
 		_ => {
 			if let Some(custom) = custom_reader.read(message_type, buffer)? {
 				Ok(Message::Custom(custom))
@@ -679,6 +763,62 @@ impl Encode for msgs::GossipTimestampFilter {
 	const TYPE: u16 = 265;
 }
 
+impl Encode for msgs::InvokeHostedChannel {
+	const TYPE: u16 = 65535;
+}
+
+impl Encode for msgs::InitHostedChannel {
+	const TYPE: u16 = 65533;
+}
+
+impl Encode for msgs::LastCrossSignedState {
+	const TYPE: u16 = 65531;
+}
+
+impl Encode for msgs::StateUpdate {
+	const TYPE: u16 = 65529;
+}
+
+impl Encode for msgs::StateOverride {
+	const TYPE: u16 = 65527;
+}
+
+impl Encode for msgs::HostedChannelBranding {
+	const TYPE: u16 = 65525;
+}
+
+impl Encode for msgs::AnnouncementSignature {
+	const TYPE: u16 = 65523;
+}
+
+impl Encode for msgs::ResizeChannel {
+	const TYPE: u16 = 65521;
+}
+
+impl Encode for msgs::QueryPublicHostedChannels {
+	const TYPE: u16 = 65519;
+}
+
+impl Encode for msgs::ReplyPublicHostedChannelsEnd {
+	const TYPE: u16 = 65517;
+}
+
+impl Encode for msgs::QueryPreimages {
+	const TYPE: u16 = 65515;
+}
+
+impl Encode for msgs::ReplyPreimages {
+	const TYPE: u16 = 65513;
+}
+
+impl Encode for msgs::AskBrandingInfo {
+	const TYPE: u16 = 65511;
+}
+
+impl Encode for msgs::HostedState {
+	const TYPE: u16 = 65509;
+}
+
 #[cfg(test)]
 mod tests {
 	use super::*;
@@ -724,11 +864,26 @@ mod tests {
 
 	#[test]
 	fn read_unknown_message() {
-		let buffer = &::core::u16::MAX.to_be_bytes();
+		const UNKNOWN_ODD_TYPE: u16 = 65507;
+		let buffer = &UNKNOWN_ODD_TYPE.to_be_bytes();
 		let message = read(&mut &buffer[..], &IgnoringMessageHandler {}).unwrap();
 		match message {
-			Message::Unknown(::core::u16::MAX) => (),
-			_ => panic!("Expected message type {}; found: {}", ::core::u16::MAX, message.type_id()),
+			Message::Unknown(UNKNOWN_ODD_TYPE) => (),
+			_ => panic!("Expected message type {}; found: {}", UNKNOWN_ODD_TYPE, message.type_id()),
+		}
+	}
+
+	#[test]
+	fn read_hosted_channel_message() {
+		let mut buffer = Vec::new();
+		buffer.extend_from_slice(&msgs::QueryPublicHostedChannels::TYPE.to_be_bytes());
+		buffer.extend_from_slice(&[1; 32]);
+		let message = read(&mut &buffer[..], &IgnoringMessageHandler {}).unwrap();
+		match message {
+			Message::QueryPublicHostedChannels(msg) => {
+				assert_eq!(msg.chain_hash, bitcoin::constants::ChainHash::from(&[1; 32]));
+			},
+			_ => panic!("Expected hosted channel query; found message type: {}", message.type_id()),
 		}
 	}
 

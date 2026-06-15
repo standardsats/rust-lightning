@@ -1614,6 +1614,201 @@ pub struct GossipTimestampFilter {
 	pub timestamp_range: u32,
 }
 
+/// Message sent by a client to invoke a hosted channel.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct InvokeHostedChannel {
+	/// The chain hash
+	pub chain_hash: ChainHash,
+	/// The script pubkey for refunds
+	pub refund_scriptpubkey: ScriptBuf,
+	/// Optional secret data
+	pub secret: Vec<u8>,
+}
+
+/// Message sent by the host to initialize a hosted channel.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct InitHostedChannel {
+	/// Maximum HTLC value in flight (millisatoshis)
+	pub max_htlc_value_in_flight_msat: u64,
+	/// Minimum HTLC value (millisatoshis)
+	pub htlc_minimum_msat: u64,
+	/// Maximum accepted HTLCs
+	pub max_accepted_htlcs: u16,
+	/// Channel capacity (millisatoshis)
+	pub channel_capacity_msat: u64,
+	/// Initial client balance (millisatoshis)
+	pub initial_client_balance_msat: u64,
+	/// Hosted channel feature bit numbers.
+	pub features: Vec<u16>,
+}
+
+/// Branding metadata for a hosted channel provider.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct HostedChannelBranding {
+	/// RGB brand color.
+	pub rgb_color: [u8; 3],
+	/// Optional PNG icon bytes.
+	pub png_icon: Option<Vec<u8>>,
+	/// Contact information for the hosted channel provider.
+	pub contact_info: String,
+}
+
+/// Last cross-signed state of a hosted channel.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct LastCrossSignedState {
+	/// Whether this state is from the host's perspective.
+	pub is_host: bool,
+	/// Last refund scriptpubkey
+	pub last_refund_scriptpubkey: ScriptBuf,
+	/// Init hosted channel data
+	pub init_hosted_channel: InitHostedChannel,
+	/// Block day
+	pub block_day: u32,
+	/// Local balance (millisatoshis)
+	pub local_balance_msat: u64,
+	/// Remote balance (millisatoshis)
+	pub remote_balance_msat: u64,
+	/// Local update count
+	pub local_updates: u32,
+	/// Remote update count
+	pub remote_updates: u32,
+	/// Incoming HTLCs
+	pub incoming_htlcs: Vec<UpdateAddHTLC>,
+	/// Outgoing HTLCs
+	pub outgoing_htlcs: Vec<UpdateAddHTLC>,
+	/// Remote signature of local state
+	pub remote_sig_of_local: Signature,
+	/// Local signature of remote state
+	pub local_sig_of_remote: Signature,
+}
+
+/// State update message for hosted channels.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct StateUpdate {
+	/// Block day
+	pub block_day: u32,
+	/// Local update count
+	pub local_updates: u32,
+	/// Remote update count
+	pub remote_updates: u32,
+	/// Local signature of remote state
+	pub local_sig_of_remote: Signature,
+}
+
+/// State override message for hosted channels.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct StateOverride {
+	/// Block day
+	pub block_day: u32,
+	/// Local balance (millisatoshis)
+	pub local_balance_msat: u64,
+	/// Local update count
+	pub local_updates: u32,
+	/// Remote update count
+	pub remote_updates: u32,
+	/// Local signature of remote state
+	pub local_sig_of_remote: Signature,
+}
+
+/// Announcement signature for public hosted channel routing data.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct AnnouncementSignature {
+	/// Node signature for the announcement.
+	pub node_signature: Signature,
+	/// Whether a reply signature is requested.
+	pub wants_reply: bool,
+}
+
+/// Hosted channel capacity resize request.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct ResizeChannel {
+	/// New hosted channel capacity in satoshis.
+	pub new_capacity_satoshis: u64,
+	/// Client signature over the resize request.
+	pub client_sig: Signature,
+}
+
+/// Request hosted channel provider branding.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct AskBrandingInfo {
+	/// Chain hash for the requested branding.
+	pub chain_hash: ChainHash,
+}
+
+/// Query public hosted channels for a chain.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct QueryPublicHostedChannels {
+	/// Chain hash for the query.
+	pub chain_hash: ChainHash,
+}
+
+/// End marker for public hosted channel replies.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct ReplyPublicHostedChannelsEnd {
+	/// Chain hash for the reply.
+	pub chain_hash: ChainHash,
+}
+
+/// Query preimages by payment hash.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct QueryPreimages {
+	/// Payment hashes to query.
+	pub hashes: Vec<[u8; 32]>,
+}
+
+/// Reply with preimages.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct ReplyPreimages {
+	/// Preimages in reply.
+	pub preimages: Vec<[u8; 32]>,
+}
+
+/// Hosted channel state snapshot for dispute resolution.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct HostedState {
+	/// Channel ID
+	pub channel_id: ChannelId,
+	/// Encoded local updates following the latest cross-signed state.
+	pub next_local_updates: Vec<u8>,
+	/// Encoded remote updates following the latest cross-signed state.
+	pub next_remote_updates: Vec<u8>,
+	/// Last cross-signed state
+	pub last_cross_signed_state: LastCrossSignedState,
+}
+
+/// A hosted channel message to send through [`crate::ln::peer_handler::PeerManager`].
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub enum HostedChannelMessage {
+	/// Invoke a hosted channel with a host.
+	InvokeHostedChannel(InvokeHostedChannel),
+	/// Initialize a newly invoked hosted channel.
+	InitHostedChannel(InitHostedChannel),
+	/// Provide hosted channel provider branding.
+	HostedChannelBranding(HostedChannelBranding),
+	/// Exchange the latest cross-signed hosted channel state.
+	LastCrossSignedState(LastCrossSignedState),
+	/// Advance the hosted channel state.
+	StateUpdate(StateUpdate),
+	/// Override a suspended hosted channel state.
+	StateOverride(StateOverride),
+	/// Send or request an announcement signature.
+	AnnouncementSignature(AnnouncementSignature),
+	/// Resize a hosted channel.
+	ResizeChannel(ResizeChannel),
+	/// Ask for hosted channel provider branding.
+	AskBrandingInfo(AskBrandingInfo),
+	/// Query public hosted channels.
+	QueryPublicHostedChannels(QueryPublicHostedChannels),
+	/// Mark the end of public hosted channel replies.
+	ReplyPublicHostedChannelsEnd(ReplyPublicHostedChannelsEnd),
+	/// Query payment preimages.
+	QueryPreimages(QueryPreimages),
+	/// Reply with payment preimages.
+	ReplyPreimages(ReplyPreimages),
+	/// Provide a hosted channel state snapshot for dispute resolution.
+	HostedState(HostedState),
+}
+
 /// Encoding type for data compression of collections in gossip queries.
 ///
 /// We do not support `encoding_type=1` zlib serialization [defined in BOLT
@@ -4564,6 +4759,218 @@ impl_writeable_msg!(GossipTimestampFilter, {
 	timestamp_range,
 }, {});
 
+impl_writeable_msg!(InvokeHostedChannel, {
+	chain_hash,
+	refund_scriptpubkey,
+	secret,
+}, {});
+
+fn write_u16_vec<W: Writer>(vec: &Vec<u16>, w: &mut W) -> Result<(), io::Error> {
+	(vec.len() as u16).write(w)?;
+	for item in vec {
+		item.write(w)?;
+	}
+	Ok(())
+}
+
+fn read_u16_vec<R: Read>(r: &mut R) -> Result<Vec<u16>, DecodeError> {
+	let len: u16 = Readable::read(r)?;
+	let mut ret = Vec::with_capacity(len as usize);
+	for _ in 0..len {
+		ret.push(Readable::read(r)?);
+	}
+	Ok(ret)
+}
+
+fn write_byte_array_32_vec<W: Writer>(vec: &Vec<[u8; 32]>, w: &mut W) -> Result<(), io::Error> {
+	(vec.len() as u16).write(w)?;
+	for item in vec {
+		item.write(w)?;
+	}
+	Ok(())
+}
+
+fn read_byte_array_32_vec<R: Read>(r: &mut R) -> Result<Vec<[u8; 32]>, DecodeError> {
+	let len: u16 = Readable::read(r)?;
+	let mut ret = Vec::with_capacity(len as usize);
+	for _ in 0..len {
+		ret.push(Readable::read(r)?);
+	}
+	Ok(ret)
+}
+
+impl Writeable for InitHostedChannel {
+	fn write<W: Writer>(&self, w: &mut W) -> Result<(), io::Error> {
+		self.max_htlc_value_in_flight_msat.write(w)?;
+		self.htlc_minimum_msat.write(w)?;
+		self.max_accepted_htlcs.write(w)?;
+		self.channel_capacity_msat.write(w)?;
+		self.initial_client_balance_msat.write(w)?;
+		write_u16_vec(&self.features, w)?;
+		Ok(())
+	}
+}
+
+impl LengthReadable for InitHostedChannel {
+	fn read_from_fixed_length_buffer<R: LengthLimitedRead>(r: &mut R) -> Result<Self, DecodeError> {
+		Ok(Self {
+			max_htlc_value_in_flight_msat: Readable::read(r)?,
+			htlc_minimum_msat: Readable::read(r)?,
+			max_accepted_htlcs: Readable::read(r)?,
+			channel_capacity_msat: Readable::read(r)?,
+			initial_client_balance_msat: Readable::read(r)?,
+			features: read_u16_vec(r)?,
+		})
+	}
+}
+
+impl Writeable for HostedChannelBranding {
+	fn write<W: Writer>(&self, w: &mut W) -> Result<(), io::Error> {
+		self.rgb_color.write(w)?;
+		self.png_icon.is_some().write(w)?;
+		if let Some(png_icon) = &self.png_icon {
+			png_icon.write(w)?;
+		}
+		self.contact_info.write(w)?;
+		Ok(())
+	}
+}
+
+impl LengthReadable for HostedChannelBranding {
+	fn read_from_fixed_length_buffer<R: LengthLimitedRead>(r: &mut R) -> Result<Self, DecodeError> {
+		let rgb_color = Readable::read(r)?;
+		let has_png_icon: bool = Readable::read(r)?;
+		let png_icon = if has_png_icon { Some(Readable::read(r)?) } else { None };
+		let contact_info = Readable::read(r)?;
+		Ok(Self { rgb_color, png_icon, contact_info })
+	}
+}
+
+impl_writeable_msg!(StateUpdate, {
+	block_day,
+	local_updates,
+	remote_updates,
+	local_sig_of_remote,
+}, {});
+
+impl_writeable_msg!(StateOverride, {
+	block_day,
+	local_balance_msat,
+	local_updates,
+	remote_updates,
+	local_sig_of_remote,
+}, {});
+
+impl_writeable_msg!(AnnouncementSignature, {
+	node_signature,
+	wants_reply,
+}, {});
+
+impl_writeable_msg!(ResizeChannel, {
+	new_capacity_satoshis,
+	client_sig,
+}, {});
+
+impl_writeable_msg!(AskBrandingInfo, {
+	chain_hash,
+}, {});
+
+impl_writeable_msg!(QueryPublicHostedChannels, {
+	chain_hash,
+}, {});
+
+impl_writeable_msg!(ReplyPublicHostedChannelsEnd, {
+	chain_hash,
+}, {});
+
+impl Writeable for QueryPreimages {
+	fn write<W: Writer>(&self, w: &mut W) -> Result<(), io::Error> {
+		write_byte_array_32_vec(&self.hashes, w)
+	}
+}
+
+impl LengthReadable for QueryPreimages {
+	fn read_from_fixed_length_buffer<R: LengthLimitedRead>(r: &mut R) -> Result<Self, DecodeError> {
+		Ok(Self { hashes: read_byte_array_32_vec(r)? })
+	}
+}
+
+impl Writeable for ReplyPreimages {
+	fn write<W: Writer>(&self, w: &mut W) -> Result<(), io::Error> {
+		write_byte_array_32_vec(&self.preimages, w)
+	}
+}
+
+impl LengthReadable for ReplyPreimages {
+	fn read_from_fixed_length_buffer<R: LengthLimitedRead>(r: &mut R) -> Result<Self, DecodeError> {
+		Ok(Self { preimages: read_byte_array_32_vec(r)? })
+	}
+}
+
+impl Writeable for LastCrossSignedState {
+	fn write<W: Writer>(&self, w: &mut W) -> Result<(), io::Error> {
+		self.is_host.write(w)?;
+		self.last_refund_scriptpubkey.write(w)?;
+		(self.init_hosted_channel.serialized_length() as u16).write(w)?;
+		self.init_hosted_channel.write(w)?;
+		self.block_day.write(w)?;
+		self.local_balance_msat.write(w)?;
+		self.remote_balance_msat.write(w)?;
+		self.local_updates.write(w)?;
+		self.remote_updates.write(w)?;
+		self.incoming_htlcs.write(w)?;
+		self.outgoing_htlcs.write(w)?;
+		self.remote_sig_of_local.write(w)?;
+		self.local_sig_of_remote.write(w)?;
+		Ok(())
+	}
+}
+
+impl LengthReadable for LastCrossSignedState {
+	fn read_from_fixed_length_buffer<R: LengthLimitedRead>(r: &mut R) -> Result<Self, DecodeError> {
+		let is_host = Readable::read(r)?;
+		let last_refund_scriptpubkey = Readable::read(r)?;
+		let init_len: u16 = Readable::read(r)?;
+		let mut init_reader = FixedLengthReader::new(r, init_len as u64);
+		let init_hosted_channel = LengthReadable::read_from_fixed_length_buffer(&mut init_reader)?;
+		Ok(Self {
+			is_host,
+			last_refund_scriptpubkey,
+			init_hosted_channel,
+			block_day: Readable::read(r)?,
+			local_balance_msat: Readable::read(r)?,
+			remote_balance_msat: Readable::read(r)?,
+			local_updates: Readable::read(r)?,
+			remote_updates: Readable::read(r)?,
+			incoming_htlcs: Readable::read(r)?,
+			outgoing_htlcs: Readable::read(r)?,
+			remote_sig_of_local: Readable::read(r)?,
+			local_sig_of_remote: Readable::read(r)?,
+		})
+	}
+}
+
+impl Writeable for HostedState {
+	fn write<W: Writer>(&self, w: &mut W) -> Result<(), io::Error> {
+		self.channel_id.write(w)?;
+		self.next_local_updates.write(w)?;
+		self.next_remote_updates.write(w)?;
+		self.last_cross_signed_state.write(w)?;
+		Ok(())
+	}
+}
+
+impl LengthReadable for HostedState {
+	fn read_from_fixed_length_buffer<R: LengthLimitedRead>(r: &mut R) -> Result<Self, DecodeError> {
+		Ok(Self {
+			channel_id: Readable::read(r)?,
+			next_local_updates: Readable::read(r)?,
+			next_remote_updates: Readable::read(r)?,
+			last_cross_signed_state: LengthReadable::read_from_fixed_length_buffer(r)?,
+		})
+	}
+}
+
 #[cfg(test)]
 mod tests {
 	use crate::ln::msgs::SocketAddress;
@@ -6127,6 +6534,190 @@ mod tests {
 		let encoded_value = update_add_htlc.encode();
 		let target_value = <Vec<u8>>::from_hex("020202020202020202020202020202020202020202020202020202020202020200083a840000034d32144668701144760101010101010101010101010101010101010101010101010101010101010101000c89d4ff031b84c5567b126440995d3ed5aaba0565d71e1834604819ff9c17f5e9d5dd078f010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010202020202020202020202020202020202020202020202020202020202020202").unwrap();
 		assert_eq!(encoded_value, target_value);
+	}
+
+	fn hosted_test_update_add_htlc(htlc_id: u64) -> msgs::UpdateAddHTLC {
+		let secp_ctx = Secp256k1::new();
+		let (_, pubkey_1) = get_keys_from!(
+			"0101010101010101010101010101010101010101010101010101010101010101",
+			secp_ctx
+		);
+		msgs::UpdateAddHTLC {
+			channel_id: ChannelId::from_bytes([42; 32]),
+			htlc_id,
+			amount_msat: 100_000 + htlc_id,
+			payment_hash: PaymentHash([3; 32]),
+			cltv_expiry: 500_000,
+			onion_routing_packet: msgs::OnionPacket {
+				version: 0,
+				public_key: Ok(pubkey_1),
+				hop_data: [4; 20 * 65],
+				hmac: [5; 32],
+			},
+			skimmed_fee_msat: None,
+			blinding_point: None,
+			hold_htlc: None,
+			accountable: None,
+		}
+	}
+
+	#[test]
+	fn encoding_immortan_hosted_channel_messages() {
+		let secp_ctx = Secp256k1::new();
+		let (privkey_1, _) = get_keys_from!(
+			"0101010101010101010101010101010101010101010101010101010101010101",
+			secp_ctx
+		);
+		let sig_1 =
+			get_sig_on!(privkey_1, secp_ctx, String::from("01010101010101010101010101010101"));
+
+		let invoke = msgs::InvokeHostedChannel {
+			chain_hash: ChainHash::using_genesis_block(Network::Regtest),
+			refund_scriptpubkey: ScriptBuf::from(vec![1; 78]),
+			secret: vec![2; 5],
+		};
+		let encoded_invoke = invoke.encode();
+		assert_eq!(
+			msgs::InvokeHostedChannel::read_from_fixed_length_buffer(&mut &encoded_invoke[..])
+				.unwrap(),
+			invoke
+		);
+
+		let init = msgs::InitHostedChannel {
+			max_htlc_value_in_flight_msat: 1_000_000_000,
+			htlc_minimum_msat: 100,
+			max_accepted_htlcs: 12,
+			channel_capacity_msat: 10_000_000_000,
+			initial_client_balance_msat: 100_000,
+			features: vec![256, 32974],
+		};
+		let encoded_init = init.encode();
+		assert_eq!(
+			msgs::InitHostedChannel::read_from_fixed_length_buffer(&mut &encoded_init[..]).unwrap(),
+			init
+		);
+
+		let branding = msgs::HostedChannelBranding {
+			rgb_color: [0x12, 0x34, 0x56],
+			png_icon: Some(vec![0x89, b'P', b'N', b'G']),
+			contact_info: String::from("host@example.com"),
+		};
+		let encoded_branding = branding.encode();
+		assert_eq!(
+			msgs::HostedChannelBranding::read_from_fixed_length_buffer(&mut &encoded_branding[..])
+				.unwrap(),
+			branding
+		);
+
+		let state_update = msgs::StateUpdate {
+			block_day: 12_594,
+			local_updates: 123,
+			remote_updates: 294,
+			local_sig_of_remote: sig_1,
+		};
+		let encoded_state_update = state_update.encode();
+		assert_eq!(encoded_state_update.len(), 4 + 4 + 4 + 64);
+		assert_eq!(
+			msgs::StateUpdate::read_from_fixed_length_buffer(&mut &encoded_state_update[..])
+				.unwrap(),
+			state_update
+		);
+
+		let state_override = msgs::StateOverride {
+			block_day: 12_595,
+			local_balance_msat: 50_000,
+			local_updates: 124,
+			remote_updates: 294,
+			local_sig_of_remote: sig_1,
+		};
+		let encoded_state_override = state_override.encode();
+		assert_eq!(
+			msgs::StateOverride::read_from_fixed_length_buffer(&mut &encoded_state_override[..])
+				.unwrap(),
+			state_override
+		);
+
+		let resize = msgs::ResizeChannel { new_capacity_satoshis: 250_000, client_sig: sig_1 };
+		let encoded_resize = resize.encode();
+		assert_eq!(
+			msgs::ResizeChannel::read_from_fixed_length_buffer(&mut &encoded_resize[..]).unwrap(),
+			resize
+		);
+
+		let announcement_sig =
+			msgs::AnnouncementSignature { node_signature: sig_1, wants_reply: true };
+		let encoded_announcement_sig = announcement_sig.encode();
+		assert_eq!(
+			msgs::AnnouncementSignature::read_from_fixed_length_buffer(
+				&mut &encoded_announcement_sig[..]
+			)
+			.unwrap(),
+			announcement_sig
+		);
+
+		let query_preimages = msgs::QueryPreimages { hashes: vec![[7; 32], [8; 32]] };
+		let encoded_query_preimages = query_preimages.encode();
+		assert_eq!(
+			msgs::QueryPreimages::read_from_fixed_length_buffer(&mut &encoded_query_preimages[..])
+				.unwrap(),
+			query_preimages
+		);
+
+		let reply_preimages = msgs::ReplyPreimages { preimages: vec![[9; 32], [10; 32]] };
+		let encoded_reply_preimages = reply_preimages.encode();
+		assert_eq!(
+			msgs::ReplyPreimages::read_from_fixed_length_buffer(&mut &encoded_reply_preimages[..])
+				.unwrap(),
+			reply_preimages
+		);
+	}
+
+	#[test]
+	fn encoding_immortan_last_cross_signed_state() {
+		let secp_ctx = Secp256k1::new();
+		let (privkey_1, _) = get_keys_from!(
+			"0101010101010101010101010101010101010101010101010101010101010101",
+			secp_ctx
+		);
+		let sig_1 =
+			get_sig_on!(privkey_1, secp_ctx, String::from("01010101010101010101010101010101"));
+		let init = msgs::InitHostedChannel {
+			max_htlc_value_in_flight_msat: 1_000_000_000,
+			htlc_minimum_msat: 100,
+			max_accepted_htlcs: 12,
+			channel_capacity_msat: 10_000_000_000,
+			initial_client_balance_msat: 100_000,
+			features: vec![256, 32974],
+		};
+		let lcss = msgs::LastCrossSignedState {
+			is_host: false,
+			last_refund_scriptpubkey: ScriptBuf::from(vec![11; 78]),
+			init_hosted_channel: init.clone(),
+			block_day: 12_594,
+			local_balance_msat: 100_000,
+			remote_balance_msat: 200_000,
+			local_updates: 123,
+			remote_updates: 294,
+			incoming_htlcs: vec![
+				hosted_test_update_add_htlc(0),
+				hosted_test_update_add_htlc(1),
+				hosted_test_update_add_htlc(2),
+			],
+			outgoing_htlcs: vec![hosted_test_update_add_htlc(3), hosted_test_update_add_htlc(4)],
+			remote_sig_of_local: sig_1,
+			local_sig_of_remote: sig_1,
+		};
+		let encoded_lcss = lcss.encode();
+		assert_eq!(encoded_lcss[0], 0);
+		assert_eq!(
+			u16::from_be_bytes([encoded_lcss[81], encoded_lcss[82]]) as usize,
+			init.serialized_length()
+		);
+		assert_eq!(
+			msgs::LastCrossSignedState::read_from_fixed_length_buffer(&mut &encoded_lcss[..])
+				.unwrap(),
+			lcss
+		);
 	}
 
 	#[test]

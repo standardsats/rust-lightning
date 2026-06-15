@@ -19,6 +19,7 @@ pub mod channel_state;
 pub mod channelmanager;
 mod features;
 pub mod funding;
+pub mod hosted_channel;
 pub mod inbound_payment;
 pub mod msgs;
 pub mod onion_payment;
